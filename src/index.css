@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fff3dc;
+  --color-booth: #d62828;
+  --color-ink: #2b1a14;
+  --font-display: "Bungee", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+}
+
+body {
+  @apply bg-cream text-ink font-body min-h-screen;
+}
+
+.btn {
+  @apply font-display border-4 border-ink rounded-2xl px-6 py-3 bg-booth text-cream
+    shadow-[5px_5px_0_#2b1a14] transition cursor-pointer
+    active:translate-x-[3px] active:translate-y-[3px] active:shadow-[2px_2px_0_#2b1a14]
+    disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-light {
+  @apply bg-white text-ink;
+}
