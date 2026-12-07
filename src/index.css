@@ -8,6 +8,10 @@
   --font-body: "DM Sans", sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   @apply bg-cream text-ink font-body min-h-screen;
 }
@@ -21,4 +25,53 @@ body {
 
 .btn-light {
   @apply bg-white text-ink;
+}
+
+/* ---------- Landing page animations ---------- */
+
+/* Booth flash, then the strip prints out of the slot (8s loop) */
+@keyframes flash {
+  0%, 100% { opacity: 0; }
+  4% { opacity: 0.95; }
+  12% { opacity: 0; }
+}
+
+@keyframes strip-out {
+  0%, 14% {
+    transform: translateY(-312px);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  44%, 88% {
+    transform: translateY(0);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  96% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(-312px);
+    opacity: 0;
+  }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.flash-anim { animation: flash 8s infinite; }
+.strip-anim { animation: strip-out 8s infinite; }
+.marquee-track { animation: marquee 28s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-anim,
+  .strip-anim,
+  .marquee-track {
+    animation: none;
+  }
+  .flash-anim { opacity: 0; }
+  .strip-anim { transform: none; }
 }

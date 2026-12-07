@@ -26,6 +26,14 @@ export const FONTS = {
   playfair: { label: 'Classic', family: 'Playfair Display', weight: 700, size: 64, style: 'italic' },
 }
 
+export const BORDERS = {
+  plain: 'Plain',
+  rounded: 'Rounded',
+  double: 'Double line',
+  dashed: 'Stitched',
+  film: 'Film strip',
+}
+
 export const FRAMES = {
   cream: { bg: '#fff6e5', ink: '#2b1a14' },
   red: { bg: '#d62828', ink: '#fff6e5' },
@@ -99,7 +107,7 @@ function applyFilter(ctx, x, y, w, h, name) {
 }
 
 // One date stamp for the whole strip, bottom-right of the footer
-function drawDateStamp(ctx, canvas) {
+function drawDateStamp(ctx, canvas, padX) {
   const d = new Date()
   const stamp = `'${String(d.getFullYear()).slice(2)} ${pad2(d.getMonth() + 1)} ${pad2(d.getDate())}`
   ctx.save()
@@ -109,12 +117,48 @@ function drawDateStamp(ctx, canvas) {
   ctx.fillStyle = '#ff8a1f'
   ctx.shadowColor = 'rgba(255,110,0,0.8)'
   ctx.shadowBlur = 8
-  ctx.fillText(stamp, canvas.width - PAD, canvas.height - 24)
+  ctx.fillText(stamp, canvas.width - padX, canvas.height - 36)
   ctx.restore()
 }
 
+// Outline borders sit in the padding around the photos
+function drawBorder(ctx, canvas, border, frame) {
+  ctx.save()
+  ctx.strokeStyle = frame.ink
+  if (border === 'double') {
+    ctx.lineWidth = 5
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24)
+    ctx.lineWidth = 2
+    ctx.strokeRect(22, 22, canvas.width - 44, canvas.height - 44)
+  } else if (border === 'dashed') {
+    ctx.lineWidth = 4
+    ctx.setLineDash([16, 10])
+    ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36)
+  }
+  ctx.restore()
+}
+
+// Sprocket holes down both sides
+function drawFilmHoles(ctx, canvas, padX) {
+  const hw = 26
+  const hh = 38
+  ctx.fillStyle = '#fff6e5'
+  for (let y = 24; y < canvas.height - hh; y += 64) {
+    ctx.beginPath()
+    ctx.roundRect((padX - hw) / 2, y, hw, hh, 7)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.roundRect(canvas.width - (padX + hw) / 2, y, hw, hh, 7)
+    ctx.fill()
+  }
+}
+
 export async function renderStrip(canvas, photos, opts, token = { stale: false }) {
-  const { layout, filter, frame, caption, showDate, font } = opts
+  const { layout, filter, caption, showDate, font, border } = opts
+  const film = border === 'film'
+  // Film strip uses its own dark look, so it ignores the frame color
+  const frame = film ? { bg: '#161616', ink: '#fff6e5' } : opts.frame
+  const padX = film ? 90 : PAD
   const { cols } = LAYOUTS[layout]
   const rows = Math.ceil(photos.length / cols)
   const f = FONTS[font]
@@ -127,18 +171,36 @@ export async function renderStrip(canvas, photos, opts, token = { stale: false }
   ])
   if (token.stale) return
 
-  canvas.width = PAD * 2 + cols * PHOTO_W + (cols - 1) * GAP
+  canvas.width = padX * 2 + cols * PHOTO_W + (cols - 1) * GAP
   canvas.height = PAD * 2 + rows * PHOTO_H + (rows - 1) * GAP + FOOTER
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  const ctx = canvas.getContext('2d')
 
   ctx.fillStyle = frame.bg
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
+  if (film) drawFilmHoles(ctx, canvas, padX)
+  else drawBorder(ctx, canvas, border, frame)
+
   images.forEach((img, i) => {
-    const x = PAD + (i % cols) * (PHOTO_W + GAP)
+    const x = padX + (i % cols) * (PHOTO_W + GAP)
     const y = PAD + Math.floor(i / cols) * (PHOTO_H + GAP)
-    ctx.drawImage(img, x, y, PHOTO_W, PHOTO_H)
-    applyFilter(ctx, x, y, PHOTO_W, PHOTO_H, filter)
+
+    // filter on an offscreen canvas first, so rounded corners stay clean
+    const tmp = document.createElement('canvas')
+    tmp.width = PHOTO_W
+    tmp.height = PHOTO_H
+    const tctx = tmp.getContext('2d', { willReadFrequently: true })
+    tctx.drawImage(img, 0, 0, PHOTO_W, PHOTO_H)
+    applyFilter(tctx, 0, 0, PHOTO_W, PHOTO_H, filter)
+
+    ctx.save()
+    if (border === 'rounded') {
+      ctx.beginPath()
+      ctx.roundRect(x, y, PHOTO_W, PHOTO_H, 32)
+      ctx.clip()
+    }
+    ctx.drawImage(tmp, x, y)
+    ctx.restore()
   })
 
   if (caption.trim()) {
@@ -147,12 +209,12 @@ export async function renderStrip(canvas, photos, opts, token = { stale: false }
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.font = fontStr(size)
-    while (ctx.measureText(caption).width > canvas.width - PAD * 2 && size > 24) {
+    while (ctx.measureText(caption).width > canvas.width - padX * 2 && size > 24) {
       size -= 4
       ctx.font = fontStr(size)
     }
     ctx.fillText(caption, canvas.width / 2, canvas.height - FOOTER + 65)
   }
 
-  if (showDate) drawDateStamp(ctx, canvas)
+  if (showDate) drawDateStamp(ctx, canvas, padX)
 }

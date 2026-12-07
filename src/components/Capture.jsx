@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { LAYOUTS } from '../lib/strip'
+import { beep, shutter } from '../lib/sounds'
 
-const COUNTDOWN = 3 // seconds before each shot (also your pose-change time)
+const COUNTDOWNS = [3, 5, 10]
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export default function Capture({ layout, onBack, onDone }) {
-  const total = LAYOUTS[layout].frames
+export default function Capture({ layout, retakeIndex, settings, onSettings, onBack, onDone }) {
+  const single = retakeIndex !== null
+  const total = single ? 1 : LAYOUTS[layout].frames
   const videoRef = useRef(null)
   const cancelled = useRef(false)
   const [status, setStatus] = useState('starting') // starting | ready | error
@@ -65,22 +67,29 @@ export default function Capture({ layout, onBack, onDone }) {
     const shots = []
     for (let i = 0; i < total; i++) {
       setShot(i + 1)
-      for (let c = COUNTDOWN; c > 0; c--) {
+      for (let c = settings.countdown; c > 0; c--) {
         if (cancelled.current) return
         setCount(c)
+        if (settings.sound) beep(c === 1 ? 1175 : 880, c === 1 ? 0.25 : 0.12)
         await sleep(1000)
       }
       if (cancelled.current) return
       setCount(null)
       setFlash(true)
+      if (settings.sound) shutter()
       shots.push(grab())
       setThumbs([...shots])
       await sleep(150)
       setFlash(false)
-      await sleep(1000)
+      if (!single) await sleep(1000)
     }
     onDone(shots)
   }
+
+  const chip = (active) =>
+    `border-2 border-ink rounded-lg px-3 py-1.5 font-display text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+      active ? 'bg-booth text-cream' : 'bg-white'
+    }`
 
   return (
     <div className="w-full max-w-2xl text-center">
@@ -108,9 +117,9 @@ export default function Capture({ layout, onBack, onDone }) {
           </div>
         )}
 
-        {running && (
+        {(running || single) && (
           <span className="absolute top-3 left-3 bg-booth text-cream font-display px-3 py-1 rounded-lg">
-            {shot}/{total}
+            {single ? `Retaking frame ${retakeIndex + 1}` : `${shot}/${total}`}
           </span>
         )}
 
@@ -132,12 +141,34 @@ export default function Capture({ layout, onBack, onDone }) {
         ))}
       </div>
 
+      <div className="mt-4 flex flex-wrap justify-center items-center gap-x-6 gap-y-3">
+        <div className="flex items-center gap-2">
+          <span className="font-display text-sm">Timer</span>
+          {COUNTDOWNS.map((s) => (
+            <button
+              key={s}
+              className={chip(settings.countdown === s)}
+              disabled={running}
+              onClick={() => onSettings({ ...settings, countdown: s })}
+            >
+              {s}s
+            </button>
+          ))}
+        </div>
+        <button
+          className={chip(settings.sound)}
+          onClick={() => onSettings({ ...settings, sound: !settings.sound })}
+        >
+          Sound {settings.sound ? 'on' : 'off'}
+        </button>
+      </div>
+
       <div className="mt-6 flex justify-center gap-4">
         <button className="btn btn-light" onClick={onBack} disabled={running}>
           Back
         </button>
         <button className="btn" onClick={start} disabled={status !== 'ready' || running}>
-          {running ? 'Pose!' : 'Start'}
+          {running ? 'Pose!' : single ? 'Retake' : 'Start'}
         </button>
       </div>
     </div>
