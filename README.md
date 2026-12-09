@@ -4,6 +4,8 @@ A free photo booth that runs entirely in your browser. Pick a strip layout, beat
 
 No backend, no accounts, no uploads. Your photos never leave your device.
 
+Built by [Aranya Misra](https://github.com/aranyamisra).
+
 ## Features
 
 - **Strip layouts:** 2, 3 or 4 frames in a vertical strip, or a 2×2 grid

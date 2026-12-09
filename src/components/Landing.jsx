@@ -181,6 +181,19 @@ export default function Landing({ onStart }) {
         </button>
         <p className="mt-6 text-sm opacity-90">Photos never leave your device.</p>
       </section>
+
+      <footer className="bg-ink text-cream text-center text-sm py-6">
+        Made by{' '}
+        <a
+          href="https://github.com/aranyamisra"
+          target="_blank"
+          rel="noreferrer"
+          className="font-display underline underline-offset-4 hover:text-booth"
+        >
+          Aranya Misra
+        </a>
+        {' '}© 2026
+      </footer>
     </div>
   )
 }
